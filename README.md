@@ -38,13 +38,27 @@ direnv status
 | make switch | このリポジトリの設定を適用 |
 | make update | flake.lock を更新。差分確認後に make check と make switch |
 
-新しいファイルはビルド前に git add する。Makefile はこの Mac の古い Intel 向け指定と認証設定を避けるため、実行時だけ NIX_USER_CONF_FILES=/dev/null を使う。
+新しいファイルはビルド前に git add する。Makefile は通常のユーザー設定を使う。
 
 - hosts/macbook-pro/default.nix でユーザー、ホスト、Home Manager の統合を定義する。
-- darwin/nix.nix で公式 Nix 2.36.1+1 を検証する。Nix 本体だけ更新する場合は NIX_USER_CONF_FILES=/dev/null nix flake update nixpkgs-nix を実行し、選んだパッケージと version を合わせる。ほかのツールは 26.11 系の nixpkgs を使う。
+- darwin/nix.nix で公式 Nix 2.36.1+1 を検証する。Nix 本体だけ更新する場合は nix flake update nixpkgs-nix を実行し、選んだパッケージと version を合わせる。ほかのツールは 26.11 系の nixpkgs を使う。
 - home/ で CLI と各プログラムを設定する。Vim は CVE-2026-160591 に対応した 9.2.1617 に固定している。更新時は home/vim.nix の version と hash を一緒に変更する。
 - config/ に Git、Vim、tmux、Zsh の設定を置く。ホームに生成されたリンク先は直接編集しない。
 - legacy/ は旧手順の記録。Homebrew、macOS の設定変更、旧パッケージ削除は今回の対象外。
+
+## Nix のユーザー設定
+
+home/nix.nix から ~/.config/nix/nix.conf を生成する。手元のキャッシュ設定は同じディレクトリの caches.conf、認証情報は secrets.conf と netrc に置く。いずれも Git や Nix ストアには入れない。caches.conf と secrets.conf は省略できる。システムのデーモンが信頼するキャッシュは別途管理する。
+
+公開 flake の取得にトークンは必須ではない。必要なときだけ次の手順でユーザー専用ファイルを用意する。
+
+```sh
+(umask 077 && touch ~/.config/nix/secrets.conf)
+chmod 600 ~/.config/nix/secrets.conf
+vim -n -i NONE -u NONE ~/.config/nix/secrets.conf
+```
+
+エディタ内で `access-tokens = github.com=<token>` を指定する。実際の値をシェルのコマンドや Nix 式に書かない。ユーザー設定は sudo で動作する root の設定とは別になる。
 
 ## 戻す場合
 

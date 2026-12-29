@@ -1,6 +1,5 @@
 HOST ?= macbook-pro
 SYSTEM := .\#darwinConfigurations.$(HOST).system
-export NIX_USER_CONF_FILES := /dev/null
 
 .PHONY: check build preview switch update
 check:

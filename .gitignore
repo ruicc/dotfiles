@@ -12,3 +12,10 @@
 .vim/plugged/
 .vim/pack/
 .vim/bundle/*
+secrets.conf
+caches.conf
+netrc
+netrc.*
+.netrc
+nix.conf.bak
+nix.conf.before-*

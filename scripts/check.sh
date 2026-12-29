@@ -12,6 +12,18 @@ for command in git ghq vim tmux watch direnv fzf mtr zsh; do test -x "$bin/$comm
 # Exercise the generated files without touching the real home or agent.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# Check optional includes via a symlink, as deployed by Home Manager.
+(
+  mkdir "$tmp/nix"
+  export NIX_USER_CONF_FILES="$tmp/nix/nix.conf"
+  unset NIX_CONFIG
+  ln -s "$files/.config/nix/nix.conf" "$NIX_USER_CONF_FILES"
+  test "$(nix config show log-lines)" = 65535
+  echo 'log-lines = 111' > "$tmp/nix/caches.conf"
+  test "$(nix config show log-lines)" = 111
+  echo 'log-lines = 222' > "$tmp/nix/secrets.conf"
+  test "$(nix config show log-lines)" = 222
+)
 export HOME="$tmp"
 export PATH="$bin:$system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 unset SSH_AUTH_SOCK GIT_CONFIG_GLOBAL XDG_CONFIG_HOME
