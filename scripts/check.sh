@@ -47,12 +47,26 @@ bash scripts/git-identity.sh
 test "$(git config --global --includes user.email)" = test@example.org
 test "$(git config --global --includes alias.sw)" = switch
 
-ln -s "$files/.vim" "$HOME/.vim"
-mkdir "$HOME/.tmp"
-vim -Nu "$files/.vimrc" -i NONE -n -es -X -V1"$tmp/vim.log" -c 'qa!' || {
-  cat "$tmp/vim.log" >&2
-  exit 1
-}
+for tool in node rg fd bat nixd nixfmt typescript-language-server tsc prettier \
+    pyright-langserver ruff bash-language-server shfmt vscode-json-language-server \
+    yaml-language-server rust-analyzer rustfmt metals scalafmt fourmolu; do
+  test -x "$bin/$tool" || { echo "Missing $tool" >&2; exit 1; }
+done
+(
+  mkdir "$tmp/editor"
+  cp scripts/check-vim.vim "$tmp/editor/check.vim"
+  cd "$tmp/editor"
+  ln -s "$files/.vim" .vim
+  ln -s "$files/.vimrc" .vimrc
+  echo '{"x":1}' >test.json
+  env -i HOME="$PWD" USER="$username" PATH="$PATH" TERM=xterm-256color COLORTERM=truecolor SHELL=/bin/sh \
+    vim -X -n -i NONE -es --cmd "set t_Co=256" -V1vim.log test.json -c 'autocmd VimEnter * ++nested source check.vim' 2>startup.log &&
+    test -f passed || {
+      cat startup.log vim.log >&2
+      if test -e errors; then cat errors >&2; fi
+      exit 1
+    }
+)
 tmux -S "$tmp/socket" -f /dev/null new-session -d 'sleep 10'
 tmux -S "$tmp/socket" source-file "$files/.tmux.conf"
 test "$(tmux -S "$tmp/socket" show-options -gv prefix)" = C-s

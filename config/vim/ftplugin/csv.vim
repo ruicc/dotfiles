@@ -1,2 +1,0 @@
-set binary
-set noeof

@@ -44,7 +44,7 @@ git config --get user.email
 direnv status
 ```
 
-既存の ~/.vim/plugged はそのまま使う。新しい Mac では Vim で :PlugInstall を実行する。vim-plug 自体は Nix で管理する。~/.oh-my-zsh は削除せず Nix の Oh My Zsh を使う。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。
+~/.oh-my-zsh は削除せず Nix の Oh My Zsh を使う。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。
 
 ## 変更と検証
 
@@ -60,9 +60,39 @@ direnv status
 
 - hosts/macbook-pro/default.nix でユーザー、ホスト、Home Manager の統合を定義する。
 - darwin/nix.nix で公式 Nix 2.36.1+1 を検証する。Nix 本体だけ更新する場合は nix flake update nixpkgs-nix を実行し、選んだパッケージと version を合わせる。ほかのツールは 26.11 系の nixpkgs を使う。
-- home/ で CLI と各プログラムを設定する。Vim は CVE-2026-160591 に対応した 9.2.1617 に固定している。更新時は home/vim.nix の version と hash を一緒に変更する。
+- home/ で CLI と各プログラムを設定する。Vim は CVE-2026-160591 に対応した 9.2.1617 に固定している。更新時は home/vim/package.nix の version と hash を一緒に変更する。
 - config/ に Git、Vim、tmux、Zsh の設定を置く。ホームに生成されたリンク先は直接編集しない。
 - legacy/ は旧手順の記録。Homebrew、macOS の設定変更、旧パッケージ削除は今回の対象外。
+
+## Vim 9.2
+
+Home Manager の `programs.vim` で本体とプラグインを管理する。追加・削除は `home/vim/plugins.nix`、外部コマンドは `home/vim/default.nix` を編集し、`make check`、`make preview`、`make switch` の順で適用する。適用後に Vim を起動し直す。旧 `~/.vim/plugged` と `~/.vim/bundle` は読み込まず、ロールバック用に残す。旧 vim-plug のインストール操作は不要。
+
+設定の入口は `config/vim/vimrc`。共通設定は `conf/options.vim`、キーは `conf/keymaps.vim` と `conf/lsp.vim`、整形は `conf/format.vim`、言語別設定は `after/ftplugin/` に置く。Undo、スワップ、書き込み中のバックアップは `~/.local/state/vim/` を使用する。永続 Undo には編集履歴が残る。
+
+| 操作 | キー |
+| --- | --- |
+| ファイル、全文、カーソル位置の単語を検索 | `Space f`、`Space g`、`Space /` |
+| バッファ、履歴、現在のファイル内の行 | `Space b` または F4、`Space h`、`Space l` |
+| Git の状態、差分、blame | `Space Gs`、`Space Gd`、`Space Gb` |
+| 定義、型、実装、参照、ドキュメント | `gd`、`gy`、`gi`、`gr`、`K` |
+| 診断一覧、前後の診断、アウトライン | `Space a`、`[g`、`]g`、`Space o` |
+| リネーム、コードアクション、修正候補 | `Space rn`、`Space ca`、`Space qf` |
+| 補完、候補移動、確定 | Ctrl-Space、Tab / Shift-Tab、Enter |
+| 整形（保存時は実行しない） | `Space F` または `:Format`。選択範囲は LSP 対応時のみ |
+| 選択範囲をクリップボードにコピー、貼り付け | `Space y`、`Space p` |
+| ファイル一覧、ターミナル、Quickfix 移動 | `,f`、`,s`、`[q`、`]q` |
+| リポジトリの vimrc を編集、適用済み設定を再読込 | `,ve`、`,vs` |
+
+coc.nvim は `config/vim/coc-settings.json` で Nix、TypeScript / JavaScript、Python、シェル、JSON、YAML、Rust、Scala、Haskell のサーバーを設定する。状態は `:CocInfo` と `:CocList services` で確認する。Haskell はプロジェクトの GHC に合う `haskell-language-server-wrapper`、Rust は Cargo と rustc をプロジェクト環境または既存のツールチェーンから利用する。必要な場合は direnv や `nix develop` で環境を有効にしてから Vim を起動する。
+
+プロジェクトに開発環境がなく、標準の GHC と HLS のバージョンが合わない場合は、プロジェクトのディレクトリから次を実行する。固定済みの nixpkgs の GHC と HLS をこの Vim セッション用に用意する。初回は容量の大きいダウンロードが発生する。プロジェクトで特定の GHC を要求する場合はそちらを優先する。
+
+```sh
+nix develop "$HOME/Works/config/dotfiles#haskell" -c vim
+```
+
+整形は nixfmt、Prettier、Ruff、shfmt、rustfmt、Scalafmt、Fourmolu を使用する。Scala の設定はプロジェクトの `.scalafmt.conf` に従う。プラグインと LSP の変更時は `make check` で隔離したホームでの起動、JSON サーバー、整形、再読み込み、ファイルタイプの切り替えを確認できる。
 
 ## Nix のユーザー設定
 
