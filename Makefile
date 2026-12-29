@@ -1,18 +1,25 @@
+HOST ?= macbook-pro
+SYSTEM := .\#darwinConfigurations.$(HOST).system
+export NIX_USER_CONF_FILES := /dev/null
 
-FILES = .bash_profile .bashrc .gitconfig .ssh_auth_sock .tmux.conf .vimrc .zshrc .ctags .fzfrc
-DIRS = .vim .iterm2
-TMPDIR = .tmp
+.PHONY: check build preview switch update
+check:
+	nix flake check --no-write-lock-file
+	bash scripts/check.sh
 
-deploy:
-	mkdir -p $(HOME)/$(TMPDIR)
-	mkdir -p $(HOME)/.oh-my-zsh/themes/
-	cp -a $(FILES) $(HOME)
-	cp -a $(DIRS) $(HOME)
-	cp -a ./steeef_custom.zsh-theme $(HOME)/.oh-my-zsh/themes/
+build:
+	nix build --no-write-lock-file '$(SYSTEM)'
 
-drain:
-	for file in $(FILES); do cp -a $(HOME)/$${file} .; done
-	for dir in $(DIRS); do cp -a $(HOME)/$${dir} .; done
+preview:
+	@home=$$(nix build --no-write-lock-file --no-link --print-out-paths '.#home') && \
+	  HOME_MANAGER_BACKUP_EXT=before-home-manager DRY_RUN=1 "$$home/activate" --driver-version 1
 
-karabiner-export:
-	/Applications/Karabiner.app/Contents/Library/bin/karabiner export > karabiner-import.sh
+switch: build
+	sudo /run/current-system/sw/bin/darwin-rebuild switch --flake '.#$(HOST)'
+
+update:
+	nix flake update
+
+.PHONY: install
+install:
+	bash scripts/install.sh

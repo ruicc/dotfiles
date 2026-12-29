@@ -1,0 +1,14 @@
+/result
+/result-*
+.DS_Store
+*.before-home-manager
+.gitconfig.local
+.localrc
+.env
+.direnv/
+.netrwhist
+*.swp
+*.swo
+.vim/plugged/
+.vim/pack/
+.vim/bundle/*
