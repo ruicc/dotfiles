@@ -448,5 +448,5 @@ let g:syntastic_mode_map = {
 
 
 " agda-vim {{{1
-"let g:agda_extraincpaths = ["/Users/ruicc/Works/agda/agda-stdlib/src"]
+"let g:agda_extraincpaths = [$HOME . "/Works/agda/agda-stdlib/src"]
 "let maplocalleader = ","

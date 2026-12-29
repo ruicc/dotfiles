@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=$(pwd -P)
 cfg=/etc/nix-darwin
-[[ $(id -un) == ruicc && $(uname -m) == arm64 && $HOME == /Users/ruicc ]] || {
-  echo "ruicc の Apple Silicon Mac 用の初回設定です。" >&2; exit 1;
+[[ $(id -u) != 0 && $(uname -m) == arm64 ]] || {
+  echo "Apple Silicon Mac で通常ユーザーとして実行してください。" >&2; exit 1;
 }
 [[ -w "$cfg" && -f "$repo/flake.nix" && -f "$repo/flake.lock" ]] || exit 1
 if [[ -L "$cfg/flake.nix" && $(readlink "$cfg/flake.nix") == "$repo/flake.nix" ]]; then

@@ -1,9 +1,11 @@
 #!/bin/bash
 set -euo pipefail
-system=$(nix build --no-link --no-write-lock-file --print-out-paths '.#darwinConfigurations.macbook-pro.system')
-home=$(nix build --no-link --no-write-lock-file --print-out-paths '.#home')
+username=$(id -un)
+login_home=$HOME
+system=$(nix build "$@" --no-link --no-write-lock-file --print-out-paths '.#darwinConfigurations.macbook-pro.system')
+home=$(nix build "$@" --no-link --no-write-lock-file --print-out-paths '.#home')
 files="$home/home-files"
-bin="$system/etc/profiles/per-user/ruicc/bin"
+bin="$system/etc/profiles/per-user/$username/bin"
 test -z "$(find -H "$files" -type l ! -exec test -e {} \; -print)"
 for command in git ghq vim tmux watch direnv fzf mtr zsh; do test -x "$bin/$command"; done
 "$system/sw/bin/nix" --version
@@ -57,11 +59,11 @@ test "$(tmux -S "$tmp/socket" show-options -gv prefix)" = C-s
 tmux -S "$tmp/socket" kill-server
 for f in .zshenv .zprofile .zshrc; do
   zsh -n "$files/$f"
-  sed "s|/Users/ruicc|$HOME|g" "$files/$f" > "$HOME/$f"
+  LOGIN_HOME="$login_home" /usr/bin/perl -pe 's/\Q$ENV{LOGIN_HOME}\E/$ENV{HOME}/g' "$files/$f" > "$HOME/$f"
 done
 mkdir -p "$HOME/.cache/oh-my-zsh"
 # shellcheck disable=SC2016
-env -i HOME="$HOME" PATH="$PATH" USER=ruicc SHELL=/bin/zsh TERM=xterm-256color \
+env -i HOME="$HOME" PATH="$PATH" USER="$username" SHELL=/bin/zsh TERM=xterm-256color \
   zsh -dfc 'source ~/.zshenv; source ~/.zshrc; [[ $ZSH_THEME == steeef_custom ]] && (( $+functions[steeef_precmd] && $+functions[_direnv_hook] && $+functions[fzf_files_editor] ))'
 test -r "$files/.config/direnv/lib/hm-nix-direnv.sh"
 ln -s "$files/.config" "$HOME/.config"

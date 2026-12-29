@@ -1,10 +1,10 @@
 # dotfiles
 
-Apple Silicon Mac の設定を nix-darwin と Home Manager で管理する。対象は ruicc の MacBook Pro。既存の公式 Nix と nix-darwin を利用する。
+Apple Silicon Mac の設定を nix-darwin と Home Manager で管理する。既存の公式 Nix と nix-darwin を利用する。
 
-ホストの構成名は `macbook-pro`。macOS のコンピュータ名や LocalHostName には依存しない。旧構成から更新する場合は最初に `make switch` を実行する。適用後は `sudo darwin-rebuild switch` でも同じ構成を参照する。明示した `--flake` はそのまま使われる。
+ホストの構成名は `macbook-pro`。macOS のコンピュータ名や LocalHostName には依存しない。ユーザー名とホームディレクトリはローカルで自動生成する。
 
-## 初回の切り替え
+## 初回の切り替え・旧構成からの更新
 
 ```sh
 cd ~/Works/config/dotfiles
@@ -12,7 +12,25 @@ make check
 make install
 ```
 
-通常ユーザーで実行する。make install は Home Manager の予行演習後にビルドし、sudo でこのリポジトリの構成を適用する。成功した場合だけ /etc/nix-darwin の flake.nix と flake.lock を before-dotfiles.* に保存し、この作業ツリーへのリンクに切り替える。リポジトリの移動や flake のないブランチへの切り替えには注意する。
+通常ユーザーで実行する。既存の公式 Nix、nix-darwin、Xcode Command Line Tools の Python 3 を使用する。初回は `make install` が Home Manager の予行演習と適用を行い、成功後に /etc/nix-darwin の flake.nix と flake.lock を before-dotfiles.* に保存して作業ツリーへのリンクに切り替える。すでにリンク済みの場合はそのまま `make switch` を実行する。リポジトリの移動や flake のないブランチへの切り替えには注意する。
+
+適用後は任意のディレクトリから `sudo darwin-rebuild switch` が使える。引数を省略すると /etc/nix-darwin のリンクからこのリポジトリを選び、適用時に記録したユーザー設定のパスを渡す。root の HOME には依存しない。明示的な `--flake` にはこの処理を行わない。
+
+### ユーザー設定
+
+`make install`、`make check`、`make preview`、`make build`、`make switch` は最初に `make prepare` でログインユーザーの情報を確認する。`~/.config/dotfiles/user/user.json` がなければ username と homeDirectory を生成する。既存の値がアカウントと異なる場合は上書きせず停止する。アカウント変更時は古いファイルをディレクトリ外に退避して `make install` を実行する。
+
+公開する defaults/user/user.json は空のオブジェクトで、設定の指定を忘れたときには評価を停止する。直接評価する場合の例を示す。
+
+```sh
+make prepare
+nix eval --raw --override-input user-config "path:$HOME/.config/dotfiles/user" \
+  '.#darwinConfigurations.macbook-pro.config.system.primaryUser'
+```
+
+`--override-input` のため `not writing modified lock file` と表示されることがある。ローカルのパスは flake.lock に保存されない。入力ディレクトリ全体が Nix ストアに入るため、user.json 以外のファイルや秘密情報は置かない。
+
+### Home Manager の初回適用
 
 既存の設定と競合する場合は Home Manager が .before-home-manager を付けて退避する。退避先がすでにある場合は中身を確認し、必要なら別名で保存する。Git の氏名とメールは初回に ~/.gitconfig.local へ引き継ぐ。このファイルがすでにあれば変更しない。個別設定は ~/.gitconfig.local と ~/.localrc に置き、認証情報を Nix 式や Git に入れない。
 
@@ -26,7 +44,7 @@ git config --get user.email
 direnv status
 ```
 
-既存の ~/.vim/plugged はそのまま使う。新しい Mac では Vim で :PlugInstall を実行する。vim-plug 自体は Nix で管理する。~/.oh-my-zsh は削除せず Nix の Oh My Zsh を使う。旧 nix profile のパッケージも残し、Zsh では /etc/profiles/per-user/ruicc/bin を優先する。
+既存の ~/.vim/plugged はそのまま使う。新しい Mac では Vim で :PlugInstall を実行する。vim-plug 自体は Nix で管理する。~/.oh-my-zsh は削除せず Nix の Oh My Zsh を使う。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。
 
 ## 変更と検証
 

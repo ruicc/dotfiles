@@ -79,8 +79,21 @@
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-nix": "nixpkgs-nix"
+        "nixpkgs-nix": "nixpkgs-nix",
+        "user-config": "user-config"
       }
+    },
+    "user-config": {
+      "flake": false,
+      "locked": {
+        "path": "./defaults/user",
+        "type": "path"
+      },
+      "original": {
+        "path": "./defaults/user",
+        "type": "path"
+      },
+      "parent": []
     }
   },
   "root": "root",
