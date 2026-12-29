@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+username=$(id -un)
+login_home=$HOME
+system=$(nix build "$@" --no-link --no-write-lock-file --print-out-paths '.#darwinConfigurations.macbook-pro.system')
+home=$(nix build "$@" --no-link --no-write-lock-file --print-out-paths '.#home')
+files="$home/home-files"
+bin="$system/etc/profiles/per-user/$username/bin"
+test -z "$(find -H "$files" -type l ! -exec test -e {} \; -print)"
+for command in git ghq vim tmux watch direnv fzf mtr zsh; do test -x "$bin/$command"; done
+"$system/sw/bin/nix" --version
+"$bin/vim" -Nu NONE -i NONE -n -es -X -c 'if !has("patch-9.2.1608") | cquit 1 | endif' -c 'qa!'
+
+# Exercise the generated files without touching the real home or agent.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# Test the built daemon policy and the optional per-user include together.
+(
+  mkdir "$tmp/nix"
+  export NIX_USER_CONF_FILES="$tmp/nix/nix.conf"
+  unset NIX_CONFIG
+  ln -s "$files/.config/nix/nix.conf" "$NIX_USER_CONF_FILES"
+  export NIX_CONF_DIR="$system/etc/nix"
+  test "$(nix config show trusted-users)" = root
+  test "$(nix config show require-sigs)" = true
+  test -z "$(nix config show trusted-substituters)"
+  expected=$(printf '%s\n' https://cache.iog.io https://cache.nixos.org)
+  check_caches() {
+    actual=$(nix config show substituters | tr ' ' '\n' | sed 's:/$::' | LC_ALL=C sort)
+    test "$actual" = "$expected"
+  }
+  check_caches
+  nix config show trusted-public-keys | grep -Fq 'hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ='
+  echo 'substituters = https://ignored.invalid' > "$tmp/nix/caches.conf"
+  check_caches
+  echo 'connect-timeout = 222' > "$tmp/nix/secrets.conf"
+  test "$(nix config show connect-timeout)" = 222
+)
+export HOME="$tmp"
+export PATH="$bin:$system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+unset SSH_AUTH_SOCK GIT_CONFIG_GLOBAL XDG_CONFIG_HOME
+git config --file "$HOME/.gitconfig" user.name 'Test User'
+git config --file "$HOME/.gitconfig" user.email test@example.org
+bash scripts/git-identity.sh
+ln -sf "$files/.gitconfig" "$HOME/.gitconfig"
+bash scripts/git-identity.sh
+test "$(git config --global --includes user.email)" = test@example.org
+test "$(git config --global --includes alias.sw)" = switch
+
+ln -s "$files/.vim" "$HOME/.vim"
+mkdir "$HOME/.tmp"
+vim -Nu "$files/.vimrc" -i NONE -n -es -X -V1"$tmp/vim.log" -c 'qa!' || {
+  cat "$tmp/vim.log" >&2
+  exit 1
+}
+tmux -S "$tmp/socket" -f /dev/null new-session -d 'sleep 10'
+tmux -S "$tmp/socket" source-file "$files/.tmux.conf"
+test "$(tmux -S "$tmp/socket" show-options -gv prefix)" = C-s
+tmux -S "$tmp/socket" kill-server
+for f in .zshenv .zprofile .zshrc; do
+  zsh -n "$files/$f"
+  LOGIN_HOME="$login_home" /usr/bin/perl -pe 's/\Q$ENV{LOGIN_HOME}\E/$ENV{HOME}/g' "$files/$f" > "$HOME/$f"
+done
+mkdir -p "$HOME/.cache/oh-my-zsh"
+# shellcheck disable=SC2016
+env -i HOME="$HOME" PATH="$PATH" USER="$username" SHELL=/bin/zsh TERM=xterm-256color \
+  zsh -dfc 'source ~/.zshenv; source ~/.zshrc; [[ $ZSH_THEME == steeef_custom ]] && (( $+functions[steeef_precmd] && $+functions[_direnv_hook] && $+functions[fzf_files_editor] ))'
+test -r "$files/.config/direnv/lib/hm-nix-direnv.sh"
+ln -s "$files/.config" "$HOME/.config"
+ln -s "$files/.direnvrc" "$HOME/.direnvrc"
+(
+  cd "$tmp"
+  export XDG_CONFIG_HOME="$tmp/.config" XDG_DATA_HOME="$tmp/.local/share"
+  export XDG_CACHE_HOME="$tmp/.cache" XDG_STATE_HOME="$tmp/.local/state"
+  echo 'if type use_flake >/dev/null; then export DOT_NIX_TEST=ok; fi' > .envrc
+  unset DOT_NIX_TEST
+  direnv allow .
+  test "$(direnv exec . printenv DOT_NIX_TEST)" = ok
+)
+echo "OK: Home Manager, Git, Vim, tmux, Zsh, Oh My Zsh, direnv"

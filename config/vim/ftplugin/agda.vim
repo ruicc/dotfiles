@@ -1,0 +1,2 @@
+
+set ambiwidth=single
