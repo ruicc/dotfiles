@@ -75,12 +75,53 @@ for f in .zshenv .zprofile .zshrc; do
   zsh -n "$files/$f"
   LOGIN_HOME="$login_home" /usr/bin/perl -pe 's/\Q$ENV{LOGIN_HOME}\E/$ENV{HOME}/g' "$files/$f" > "$HOME/$f"
 done
-mkdir -p "$HOME/.cache/oh-my-zsh"
+ln -s "$files/.config" "$HOME/.config"
+git init -q -b 'prompt%F' "$tmp/prompt"
+mkdir "$tmp/prompt/empty"
+echo initial > "$tmp/prompt/tracked"
+git -C "$tmp/prompt" add tracked
+git -C "$tmp/prompt" -c commit.gpgsign=false commit -qm initial
 # shellcheck disable=SC2016
 env -i HOME="$HOME" PATH="$PATH" USER="$username" SHELL=/bin/zsh TERM=xterm-256color \
-  zsh -dfc 'source ~/.zshenv; source ~/.zshrc; [[ $ZSH_THEME == steeef_custom ]] && (( $+functions[steeef_precmd] && $+functions[_direnv_hook] && $+functions[fzf_files_editor] ))'
+  zsh -dfic '
+    source ~/.zshenv
+    source ~/.zshrc
+    cd "$HOME/prompt/empty" || exit 1
+    if [[ -f ~/.config/starship.toml ]]; then
+      # hm-session-vars embeds the login home even when HOME is isolated.
+      export STARSHIP_CONFIG="$HOME/.config/starship.toml"
+      (( $+functions[prompt_starship_precmd] && ! $+functions[steeef_precmd] )) || exit 1
+      [[ $(starship prompt --terminal-width=120) == *git:prompt%%F* ]] || exit 1
+    else
+      (( $+functions[steeef_precmd] )) || exit 1
+    fi
+    [[ -o autocd && $aliases[gr] == "git grep" && $aliases[ll] == "ls -lh" && -f "$HOME/.cache/zsh/zcompdump-$ZSH_VERSION" ]] &&
+      (( $+functions[_direnv_hook] && $+functions[fzf_files_editor] )) &&
+      (( $+functions[_zsh_autosuggest_start] && $+functions[_zsh_highlight] )) &&
+      [[ $(bindkey "^R") == *fzf-history-widget && $(bindkey "^T") == *fzf-file-widget &&
+         $(bindkey "^[c") == *fzf-cd-widget ]] &&
+      [[ $HISTSIZE == 100000 && $SAVEHIST == 50000 && -o sharehistory &&
+         -o histignorespace && -o histfindnodups && -o histexpiredupsfirst && -o extendedhistory ]]
+  '
+# Home Manager skips Starship on dumb terminals. Exercise the fallback.
+# shellcheck disable=SC2016
+env -i HOME="$HOME" PATH="$PATH" USER="$username" SHELL=/bin/zsh TERM=dumb STARSHIP_SHELL=zsh \
+  zsh -dfc '
+    source ~/.zshenv
+    source ~/.zshrc
+    cd "$HOME/prompt/empty" || exit 1
+    (( $+functions[steeef_precmd] && ! $+functions[prompt_starship_precmd] )) || exit 1
+    steeef_precmd
+    [[ $vcs_info_msg_0_ == *prompt%%F* && $vcs_info_msg_0_ != *●* ]] || exit 1
+    echo changed >> ../tracked
+    steeef_precmd
+    [[ $vcs_info_msg_0_ == *"%F{$steeef_colors[host]}●"* ]] || exit 1
+    git add ../tracked || exit 1
+    touch ../new
+    steeef_precmd
+    [[ $vcs_info_msg_0_ == *"%F{$steeef_colors[dir]}●%F{$steeef_colors[new]}●"* ]] || exit 1
+  '
 test -r "$files/.config/direnv/lib/hm-nix-direnv.sh"
-ln -s "$files/.config" "$HOME/.config"
 ln -s "$files/.direnvrc" "$HOME/.direnvrc"
 (
   cd "$tmp"
@@ -91,4 +132,4 @@ ln -s "$files/.direnvrc" "$HOME/.direnvrc"
   direnv allow .
   test "$(direnv exec . printenv DOT_NIX_TEST)" = ok
 )
-echo "OK: Home Manager, Git, Vim, tmux, Zsh, Oh My Zsh, direnv"
+echo "OK: Home Manager, Git, Vim, tmux, Zsh, Starship, direnv"
