@@ -41,7 +41,7 @@
 "}}}
 " Initialisation:"{{{
 " ----------------------------------------------------------------------------
-if !has("gui_running") && &t_Co < 256
+if !has("gui_running") && !&termguicolors && &t_Co < 256
   finish
 endif
 
@@ -61,7 +61,7 @@ let colors_name = "hybrid"
 "}}}
 " GUI And Cterm Palettes:"{{{
 " ----------------------------------------------------------------------------
-if has("gui_running")
+if has("gui_running") || &termguicolors
   let s:vmode      = "gui"
   let s:background = "#1d1f21"
   let s:foreground = "#c5c8c6"

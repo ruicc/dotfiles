@@ -4,7 +4,7 @@
     ./packages.nix
     ./git.nix
     ./tmux.nix
-    ./vim.nix
+    ./vim
     ./zsh.nix
     ./direnv.nix
   ];

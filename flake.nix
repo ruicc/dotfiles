@@ -32,6 +32,14 @@
       };
     in {
       darwinConfigurations.macbook-pro = mac;
+
+      # Optional matched GHC/HLS pair for projects without their own shell.
+      devShells.aarch64-darwin.haskell =
+        let pkgs = inputs.nixpkgs.legacyPackages.aarch64-darwin;
+        in pkgs.mkShellNoCC {
+          packages = with pkgs; [ ghc cabal-install haskell-language-server ];
+        };
+
       packages.aarch64-darwin.home = mac.config.home-manager.users.${user.username}.home.activationPackage;
       checks.aarch64-darwin.system = mac.system;
     };
