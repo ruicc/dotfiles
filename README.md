@@ -48,7 +48,9 @@ direnv status
 
 ## Nix のユーザー設定
 
-home/nix.nix から ~/.config/nix/nix.conf を生成する。手元のキャッシュ設定は同じディレクトリの caches.conf、認証情報は secrets.conf と netrc に置く。いずれも Git や Nix ストアには入れない。caches.conf と secrets.conf は省略できる。システムのデーモンが信頼するキャッシュは別途管理する。
+キャッシュは darwin/nix.nix で管理する。nix-darwin 標準の cache.nixos.org に加え、[IOG のキャッシュ](https://github.com/input-output-hk/haskell.nix/blob/master/docs/tutorials/getting-started.md) とその公開鍵だけを追加する。署名検証は有効のまま、trusted-users は root のみにする。ビルドの並列数、出力の保持、ログ行数は既定値を使う。
+
+home/nix.nix が生成する ~/.config/nix/nix.conf は、同じディレクトリに secrets.conf があれば読み込む。以前の caches.conf とユーザーの netrc は読み込まない。認証情報は Git や Nix ストアに入れない。
 
 公開 flake の取得にトークンは必須ではない。必要なときだけ次の手順でユーザー専用ファイルを用意する。
 

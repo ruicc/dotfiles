@@ -12,17 +12,27 @@ for command in git ghq vim tmux watch direnv fzf mtr zsh; do test -x "$bin/$comm
 # Exercise the generated files without touching the real home or agent.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-# Check optional includes via a symlink, as deployed by Home Manager.
+# Test the built daemon policy and the optional per-user include together.
 (
   mkdir "$tmp/nix"
   export NIX_USER_CONF_FILES="$tmp/nix/nix.conf"
   unset NIX_CONFIG
   ln -s "$files/.config/nix/nix.conf" "$NIX_USER_CONF_FILES"
-  test "$(nix config show log-lines)" = 65535
-  echo 'log-lines = 111' > "$tmp/nix/caches.conf"
-  test "$(nix config show log-lines)" = 111
-  echo 'log-lines = 222' > "$tmp/nix/secrets.conf"
-  test "$(nix config show log-lines)" = 222
+  export NIX_CONF_DIR="$system/etc/nix"
+  test "$(nix config show trusted-users)" = root
+  test "$(nix config show require-sigs)" = true
+  test -z "$(nix config show trusted-substituters)"
+  expected=$(printf '%s\n' https://cache.iog.io https://cache.nixos.org)
+  check_caches() {
+    actual=$(nix config show substituters | tr ' ' '\n' | sed 's:/$::' | LC_ALL=C sort)
+    test "$actual" = "$expected"
+  }
+  check_caches
+  nix config show trusted-public-keys | grep -Fq 'hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ='
+  echo 'substituters = https://ignored.invalid' > "$tmp/nix/caches.conf"
+  check_caches
+  echo 'connect-timeout = 222' > "$tmp/nix/secrets.conf"
+  test "$(nix config show connect-timeout)" = 222
 )
 export HOME="$tmp"
 export PATH="$bin:$system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin"
