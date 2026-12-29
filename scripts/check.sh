@@ -78,7 +78,17 @@ done
 mkdir -p "$HOME/.cache/oh-my-zsh"
 # shellcheck disable=SC2016
 env -i HOME="$HOME" PATH="$PATH" USER="$username" SHELL=/bin/zsh TERM=xterm-256color \
-  zsh -dfc 'source ~/.zshenv; source ~/.zshrc; [[ $ZSH_THEME == steeef_custom ]] && (( $+functions[steeef_precmd] && $+functions[_direnv_hook] && $+functions[fzf_files_editor] ))'
+  zsh -dfic '
+    source ~/.zshenv
+    source ~/.zshrc
+    [[ $ZSH_THEME == steeef_custom ]] &&
+      (( $+functions[steeef_precmd] && $+functions[_direnv_hook] && $+functions[fzf_files_editor] )) &&
+      (( $+functions[_zsh_autosuggest_start] && $+functions[_zsh_highlight] )) &&
+      [[ $(bindkey "^R") == *fzf-history-widget && $(bindkey "^T") == *fzf-file-widget &&
+         $(bindkey "^[c") == *fzf-cd-widget ]] &&
+      [[ $HISTSIZE == 100000 && $SAVEHIST == 50000 && -o sharehistory &&
+         -o histignorespace && -o histfindnodups && -o histexpiredupsfirst && -o extendedhistory ]]
+  '
 test -r "$files/.config/direnv/lib/hm-nix-direnv.sh"
 ln -s "$files/.config" "$HOME/.config"
 ln -s "$files/.direnvrc" "$HOME/.direnvrc"

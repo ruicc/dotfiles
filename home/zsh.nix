@@ -6,10 +6,30 @@
     ANDROID_HOME = "${config.home.homeDirectory}/Library/Android/sdk";
   };
 
+  programs.fzf = {
+    enable = true;
+    enableZshIntegration = true;
+    defaultCommand = "fd --type f --type l --hidden --exclude .git --exclude node_modules";
+    fileWidget.command = config.programs.fzf.defaultCommand;
+    changeDirWidget.command = "fd --type d --hidden --exclude .git --exclude node_modules";
+  };
+
   programs.zsh = {
     enable = true;
     dotDir = config.home.homeDirectory;
-    history.path = "${config.home.homeDirectory}/.zsh_history";
+    autosuggestion.enable = true;
+    syntaxHighlighting.enable = true;
+    history = {
+      path = "${config.home.homeDirectory}/.zsh_history";
+      size = 100000;
+      save = 50000;
+      share = true;
+      ignoreDups = true;
+      ignoreSpace = true;
+      expireDuplicatesFirst = true;
+      findNoDups = true;
+      extended = true;
+    };
     oh-my-zsh = {
       enable = true;
       plugins = [ "git" ];

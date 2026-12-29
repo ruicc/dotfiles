@@ -1,13 +1,15 @@
 fzf_files_editor() {
   local selection
-  if [[ -d .git ]]; then
-    selection=$(git ls-files --cached --others --exclude-standard |
-      grep -v node_modules | fzf --multi --preview 'cat -- {}' --query="$*") || return
-  else
-    selection=$(find . -type f | grep -v node_modules |
-      fzf --multi --preview 'cat -- {}' --query="$*") || return
-  fi
-  [[ -n "$selection" ]] && "$EDITOR" -- "${(@f)selection}" </dev/tty
+  selection=$(
+    if git rev-parse --show-toplevel >/dev/null 2>&1; then
+      git ls-files -z --cached --others --exclude-standard -- . ':(exclude,glob)**/node_modules/**'
+    else
+      fd --type f --type l --hidden --exclude .git --exclude node_modules --print0
+    fi | fzf --multi --read0 --print0 --query="$*" \
+      --preview 'bat --color=always --paging=never --line-range=:300 -- {}'
+  ) || return
+  selection=${selection%$'\0'}
+  [[ -n "$selection" ]] && "$EDITOR" -- "${(@0)selection}" </dev/tty
 }
 
 fzf_select_repository() {
@@ -18,8 +20,3 @@ fzf_select_repository() {
 
 alias vif=fzf_files_editor
 alias repo=fzf_select_repository
-if (( $+commands[rg] )); then
-  export FZF_DEFAULT_COMMAND='rg --files --hidden'
-elif (( $+commands[ag] )); then
-  export FZF_DEFAULT_COMMAND='ag -g ""'
-fi
