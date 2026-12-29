@@ -48,7 +48,8 @@ direnv status
 
 Home Manager が補完、入力候補、構文強調、fzf、履歴を設定する。旧 `~/.oh-my-zsh` は残して読み込まない。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。補完キャッシュは `~/.cache/zsh/zcompdump-$ZSH_VERSION` に保存する。
 
-- `config/zsh/prompt.zsh` は Zsh 標準の vcs_info で Git と SVN の状態を表示する。Git の橙色の丸は未ステージ、緑はステージ済み、ピンクは未追跡を表す。
+- `home/zsh.nix` の `programs.starship` で2行のプロンプトを設定する。ディレクトリ、Git の状態、開発環境、実行時間を表示する。専用フォントは不要。
+- `programs.starship.enable` を `false` にして `make switch` を実行すると、従来の `config/zsh/prompt.zsh` に戻る。Starship が初期化されない端末でもこの設定を使う。
 - `config/zsh/zshrc` にエイリアスとキー設定を置く。`gr` は git grep、`s` と `gst` は git status。上下キーで入力済みの文字列から始まる履歴を検索する。
 - Ctrl-R で履歴検索、Ctrl-T でファイル挿入、Esc に続けて c でディレクトリ移動。`vif` でファイルを選んで編集し、`repo` で ghq のリポジトリに移動する。
 
