@@ -1,7 +1,7 @@
 { config, options, ... }:
 {
   imports = [ ./nix.nix ];
-  # The primary user's Oh My Zsh initializes both the prompt and completion.
+  # Home Manager initializes the primary user's prompt and completion.
   programs.zsh = {
     enableGlobalCompInit = false;
     promptInit = ''

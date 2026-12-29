@@ -30,12 +30,12 @@
       findNoDups = true;
       extended = true;
     };
-    oh-my-zsh = {
-      enable = true;
-      plugins = [ "git" ];
-      theme = "steeef_custom";
-      custom = "${../config/zsh/oh-my-zsh}";
-    };
+    enableCompletion = true;
+    completionInit = ''
+      autoload -Uz compinit
+      mkdir -p "$HOME/.cache/zsh"
+      compinit -d "$HOME/.cache/zsh/zcompdump-$ZSH_VERSION"
+    '';
     profileExtra = builtins.readFile ../config/zsh/zprofile;
     initContent = lib.mkAfter ''
       # Login shells already applied the path policy in .zprofile.
@@ -45,6 +45,7 @@
       source ${../config/zsh/ssh-agent.zsh}
       source ${../config/zsh/zshrc}
       source ${../config/zsh/fzf.zsh}
+      source ${../config/zsh/prompt.zsh}
       if [[ -r ~/.localrc ]]; then source ~/.localrc; fi
     '';
   };

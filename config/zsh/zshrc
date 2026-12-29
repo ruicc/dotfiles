@@ -6,3 +6,32 @@ alias gr="git grep"
 alias s="git status"
 
 [[ ! -r "$HOME/.ghcup/env" ]] || source "$HOME/.ghcup/env"
+
+# Directory navigation and prefix history search.
+setopt auto_cd auto_pushd pushd_ignore_dups pushd_silent
+alias l='ls -lah' ll='ls -lh' la='ls -lAh' lsa='ls -lah'
+alias md='mkdir -p' rd=rmdir
+alias -- -='cd -'
+alias -g ...='../..' ....='../../..' .....='../../../..'
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+bindkey '^[OA' up-line-or-beginning-search
+bindkey '^[OB' down-line-or-beginning-search
+bindkey '^[[Z' reverse-menu-complete
+bindkey '^[[3~' delete-char
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Git shortcuts. Keep gr for git grep.
+alias g=git ga='git add' gaa='git add --all' gb='git branch'
+alias gc='git commit --verbose' gca='git commit --verbose --all'
+alias gcam='git commit --all --message' gcmsg='git commit --message'
+alias gco='git checkout' gcb='git checkout -b'
+alias gd='git diff' gdca='git diff --cached' gf='git fetch'
+alias gl='git pull' glg='git log --stat' glog='git log --oneline --decorate --graph'
+alias gm='git merge' gp='git push' grb='git rebase' grv='git remote --verbose'
+alias gsh='git show' gst='git status' gss='git status --short' gsb='git status --short --branch'
+alias gsw='git switch' gswc='git switch --create'

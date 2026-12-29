@@ -44,7 +44,13 @@ git config --get user.email
 direnv status
 ```
 
-~/.oh-my-zsh は削除せず Nix の Oh My Zsh を使う。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。
+## Zsh
+
+Home Manager が補完、入力候補、構文強調、fzf、履歴を設定する。旧 `~/.oh-my-zsh` は残して読み込まない。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。補完キャッシュは `~/.cache/zsh/zcompdump-$ZSH_VERSION` に保存する。
+
+- `config/zsh/prompt.zsh` は Zsh 標準の vcs_info で Git と SVN の状態を表示する。Git の橙色の丸は未ステージ、緑はステージ済み、ピンクは未追跡を表す。
+- `config/zsh/zshrc` にエイリアスとキー設定を置く。`gr` は git grep、`s` と `gst` は git status。上下キーで入力済みの文字列から始まる履歴を検索する。
+- Ctrl-R で履歴検索、Ctrl-T でファイル挿入、Esc に続けて c でディレクトリ移動。`vif` でファイルを選んで編集し、`repo` で ghq のリポジトリに移動する。
 
 ## 変更と検証
 
