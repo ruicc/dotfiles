@@ -5,5 +5,5 @@ fi
 
 # Prefer Home Manager over legacy Nix and elan installations.
 typeset -U path
-[[ ! -o interactive ]] || path=("$HOME/.npm-global/bin" "$path[@]")
+[[ ! -o interactive ]] || path=("$HOME/.local/bin" "$HOME/.npm-global/bin" "$path[@]")
 path=("/etc/profiles/per-user/$USER/bin" "${(@)path:#$HOME/.elan/bin}")

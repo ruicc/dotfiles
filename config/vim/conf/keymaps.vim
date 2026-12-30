@@ -49,7 +49,17 @@ map e <Plug>(smartword-e)
 map ge <Plug>(smartword-ge)
 
 " Edit the checkout, never the read-only Home Manager link.
-nnoremap <silent> ,ve :execute 'vsplit ' . fnameescape(fnamemodify(resolve('/etc/nix-darwin/flake.nix'), ':h') . '/config/vim/vimrc')<CR>
+" Machine flakes that import dotfiles set $DOTFILES to the checkout.
+function! s:EditVimrc() abort
+  let root = empty($DOTFILES) ? fnamemodify(resolve('/etc/nix-darwin/flake.nix'), ':h') : $DOTFILES
+  let file = root . '/config/vim/vimrc'
+  if !filereadable(file)
+    echohl ErrorMsg | echom 'Set $DOTFILES to the dotfiles checkout: ' . file | echohl None
+    return
+  endif
+  execute 'vsplit ' . fnameescape(file)
+endfunction
+nnoremap <silent> ,ve :call <SID>EditVimrc()<CR>
 nnoremap <silent> ,vs :source ~/.vimrc<Bar>nohlsearch<CR>
 nnoremap <silent> ,f :Explore<CR>
 nnoremap <silent> ,s :terminal<CR>

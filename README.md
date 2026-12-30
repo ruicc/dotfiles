@@ -44,6 +44,38 @@ git config --get user.email
 direnv status
 ```
 
+## ほかのマシンの flake から使う
+
+固有の input やパッケージが必要なマシンでは、`make install` を使わずに `/etc/nix-darwin/flake.nix` を残し、このリポジトリを input として読み込む。`make install` はこのファイルをリンクに置き換えるので、そのマシンでは実行しない。
+
+```nix
+{
+  inputs.dotfiles.url = "github:ruicc/dotfiles";
+
+  outputs = { self, dotfiles }: {
+    darwinConfigurations."<LocalHostName>" = dotfiles.lib.mkDarwin {
+      username = "<username>";
+      modules = [
+        dotfiles.darwinModules.homebrew # 任意。Homebrew 本体は別に入れておく
+        { system.stateVersion = 6; }    # 既存のマシンでは今の値のまま変えない
+      ];
+      homeModules = [
+        ({ config, ... }: {
+          # Vim の ,ve で開くチェックアウト
+          home.sessionVariables.DOTFILES = "${config.home.homeDirectory}/ghq/github.com/ruicc/dotfiles";
+          dotfiles.lean.enable = false; # Lean と Neovim が不要な場合
+        })
+      ];
+    };
+  };
+}
+```
+
+- `modules` はシステム側、`homeModules` は Home Manager 側に追加する。値がぶつかる項目は `lib.mkForce` で上書きする。
+- nixpkgs、nix-darwin、Home Manager はこのリポジトリの版を使う。別の module が nixpkgs を指定していても `mkDarwin` がこちらに揃える。
+- `darwin/nix.nix`（Nix 本体の版とキャッシュ）は `macbook-pro` だけが読み込む。必要なマシンでは自分の module で指定する。
+- `darwinModules.homebrew` は iTerm2 と MacVim を管理する。一覧にない formula や cask があると、削除せず switch を止める。
+
 ## Zsh
 
 Home Manager が補完、入力候補、構文強調、fzf、履歴を設定する。旧 `~/.oh-my-zsh` は残して読み込まない。旧 nix profile のパッケージも残し、Zsh では `/etc/profiles/per-user/$USER/bin` を優先する。補完キャッシュは `~/.cache/zsh/zcompdump-$ZSH_VERSION` に保存する。
@@ -65,11 +97,12 @@ Home Manager が補完、入力候補、構文強調、fzf、履歴を設定す�
 
 新しいファイルはビルド前に git add する。Makefile は通常のユーザー設定を使う。
 
-- hosts/macbook-pro/default.nix でユーザー、ホスト、Home Manager の統合を定義する。
+- flake.nix の `lib.mkDarwin` で共通のシステム設定、ユーザー、Home Manager の統合を定義する。
+- hosts/macbook-pro/default.nix でこのホスト固有の設定を定義する。
 - darwin/nix.nix で公式 Nix 2.36.1+1 を検証する。Nix 本体だけ更新する場合は nix flake update nixpkgs-nix を実行し、選んだパッケージと version を合わせる。ほかのツールは 26.11 系の nixpkgs を使う。
 - home/ で CLI と各プログラムを設定する。Vim は CVE-2026-160591 に対応した 9.2.1617 に固定している。更新時は home/vim/package.nix の version と hash を一緒に変更する。
 - config/ に Git、Vim、tmux、Zsh の設定を置く。ホームに生成されたリンク先は直接編集しない。
-- legacy/ は旧手順の記録。Homebrew、macOS の設定変更、旧パッケージ削除は今回の対象外。
+- legacy/ は旧手順の記録。macOS の設定変更と旧パッケージ削除は対象外。
 
 ## Vim 9.2
 
@@ -89,7 +122,7 @@ Home Manager の `programs.vim` で本体とプラグインを管理する。追
 | 整形（保存時は実行しない） | `Space F` または `:Format`。選択範囲は LSP 対応時のみ |
 | 選択範囲をクリップボードにコピー、貼り付け | `Space y`、`Space p` |
 | ファイル一覧、ターミナル、Quickfix 移動 | `,f`、`,s`、`[q`、`]q` |
-| リポジトリの vimrc を編集、適用済み設定を再読込 | `,ve`、`,vs` |
+| リポジトリの vimrc を編集、適用済み設定を再読込 | `,ve`、`,vs`。別の flake から使うときは `DOTFILES` にチェックアウトの場所を設定 |
 
 coc.nvim は `config/vim/coc-settings.json` で Nix、TypeScript / JavaScript、Python、シェル、JSON、YAML、Rust、Scala、Haskell のサーバーを設定する。状態は `:CocInfo` と `:CocList services` で確認する。Haskell はプロジェクトの GHC に合う `haskell-language-server-wrapper`、Rust は Cargo と rustc をプロジェクト環境または既存のツールチェーンから利用する。必要な場合は direnv や `nix develop` で環境を有効にしてから Vim を起動する。
 

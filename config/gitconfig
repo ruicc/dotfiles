@@ -2,14 +2,15 @@
 	di = diff --color-words
 	ds = diff --color-words --staged
 	st = status
-	ci = commit
+	ci = commit --verbose
 	sh = show
-	br = branch
+	br = branch --sort='-authordate' --format '%(authordate:short) [%(authordate:relative)] %09 %(objectname:short) %(if)%(HEAD)%(then)%(color:cyan)%(HEAD) %(refname:short)%(color:reset)%(else)%(color:green)%(HEAD) %(refname:short)%(color:reset)%(end) %(if)%(upstream:short)%(then)[%(upstream:short)]%(end)%(upstream:track)'
 	co = checkout
 	sb = show-branch
 	ov = log --graph --stat --date-order ; ov means `overview'
 	sw = switch
 	w = worktree
+	tags = log --oneline --decorate --tags --no-walk --date=iso-local --pretty='%C(auto)%h %cd%d %s'
 [color]
 	ui = auto
 [core]
@@ -17,8 +18,13 @@
 	whitespace = trailing-space,space-before-tab
 	precomposeunicode = true
 	quotepath = false
+[pull]
+	ff = only
 [push]
 	default = simple
+	autoSetupRemote = true
+[rebase]
+	autosquash = true
 [init]
 	defaultBranch = main
 

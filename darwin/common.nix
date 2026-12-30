@@ -1,6 +1,5 @@
 { config, options, ... }:
 {
-  imports = [ ./nix.nix ];
   # Home Manager initializes the primary user's prompt and completion.
   programs.zsh = {
     enableGlobalCompInit = false;

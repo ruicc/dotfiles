@@ -23,14 +23,48 @@
         && builtins.match "/.+" local.homeDirectory != null
         then local
         else throw "Missing or invalid user-config. Run make install as your login user.";
-      mac = nix-darwin.lib.darwinSystem {
+      # Base system for any Apple Silicon Mac. Machine flakes add their own modules.
+      mkDarwin =
+        { username
+        , homeDirectory ? "/Users/${username}"
+        , modules ? [ ]
+        , homeModules ? [ ]
+        , specialArgs ? { }
+        }:
+        nix-darwin.lib.darwinSystem {
+          inherit specialArgs;
+          modules = [
+            home-manager.darwinModules.home-manager
+            ./darwin/common.nix
+            ({ lib, ... }: {
+              # Keep this flake's nixpkgs even if another module sets its own.
+              nixpkgs.source = lib.mkForce inputs.nixpkgs;
+              nixpkgs.flake.source = lib.mkForce inputs.nixpkgs;
+              nixpkgs.hostPlatform = "aarch64-darwin";
+              system.primaryUser = username;
+              users.users.${username}.home = homeDirectory;
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "before-home-manager";
+                users.${username}.imports = [ ./home ] ++ homeModules;
+              };
+            })
+          ] ++ modules;
+        };
+      mac = mkDarwin {
+        inherit (user) username homeDirectory;
         specialArgs = { inherit inputs user; };
-        modules = [
-          ./hosts/macbook-pro
-          home-manager.darwinModules.home-manager
-        ];
+        modules = [ ./hosts/macbook-pro ];
       };
     in {
+      lib = { inherit mkDarwin; };
+      darwinModules = {
+        default = ./darwin/common.nix;
+        homebrew = ./darwin/homebrew.nix;
+      };
+      homeModules.default = ./home;
+
       darwinConfigurations.macbook-pro = mac;
 
       # Optional matched GHC/HLS pair for projects without their own shell.
