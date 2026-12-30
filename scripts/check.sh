@@ -46,6 +46,11 @@ ln -sf "$files/.gitconfig" "$HOME/.gitconfig"
 bash scripts/git-identity.sh
 test "$(git config --global --includes user.email)" = test@example.org
 test "$(git config --global --includes alias.sw)" = switch
+test "$(git config --global --includes pull.ff)" = only
+git init -q -b main "$tmp/aliases"
+git -C "$tmp/aliases" -c commit.gpgsign=false commit -qm initial --allow-empty
+git -C "$tmp/aliases" br | grep -Fq main
+git -C "$tmp/aliases" tags >/dev/null
 
 for tool in node rg fd bat nixd nixfmt typescript-language-server tsc prettier \
     pyright-langserver ruff bash-language-server shfmt vscode-json-language-server \
@@ -70,6 +75,7 @@ done
 tmux -S "$tmp/socket" -f /dev/null new-session -d 'sleep 10'
 tmux -S "$tmp/socket" source-file "$files/.tmux.conf"
 test "$(tmux -S "$tmp/socket" show-options -gv prefix)" = C-s
+tmux -S "$tmp/socket" list-keys -T root | grep -Eq "C-Left +resize-pane -L 6"
 tmux -S "$tmp/socket" kill-server
 for f in .zshenv .zprofile .zshrc; do
   zsh -n "$files/$f"

@@ -1,6 +1,6 @@
 set shell=/bin/sh hidden number autoindent visualbell
 set whichwrap=b,s,h,l,<,>,[,],~ backspace=indent,eol,start
-set noequalalways encoding=utf-8 fileencodings=ucs-bom,utf-8,iso-2022-jp,sjis,euc-jp
+set noequalalways encoding=utf-8 ambiwidth=double fileencodings=ucs-bom,utf-8,iso-2022-jp,sjis,euc-jp
 set expandtab tabstop=4 shiftwidth=4 softtabstop=4
 set ignorecase smartcase incsearch wrapscan hlsearch shortmess-=S
 set nowrap foldcolumn=2 foldmethod=marker mousehide tags=./.tags;,./tags;

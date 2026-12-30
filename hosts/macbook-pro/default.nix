@@ -7,14 +7,11 @@ let
   '';
 in
 {
-  imports = [ ../../darwin ];
-  nixpkgs.hostPlatform = "aarch64-darwin";
+  imports = [ ../../darwin/nix.nix ];
   system = {
-    primaryUser = user.username;
     stateVersion = 6;
     configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
   };
-  users.users.${user.username}.home = user.homeDirectory;
 
   # Select the public configuration name only for the default flake.
   # Fail at build time if nix-darwin changes its default lookup.
@@ -28,11 +25,4 @@ in
       '';
     }))
   ];
-
-  home-manager = {
-    useGlobalPkgs = true;
-    useUserPackages = true;
-    backupFileExtension = "before-home-manager";
-    users.${user.username} = import ../../home;
-  };
 }

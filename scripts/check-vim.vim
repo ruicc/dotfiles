@@ -5,7 +5,8 @@ try
   call assert_true(&termguicolors)
   call assert_equal('hybrid', g:colors_name)
   for s:cmd in ['Files','Rg','BLines','Buffers','History','Git','Gdiffsplit',
-        \ 'GitGutter','CocInfo','QuickRun','Format','EditorConfigReload']
+        \ 'GitGutter','CocInfo','QuickRun','Format','EditorConfigReload',
+        \ 'StripWhitespace']
     call assert_equal(2, exists(':' . s:cmd), s:cmd)
   endfor
   call assert_equal(0, exists(':PlugInstall'))
@@ -21,6 +22,7 @@ try
   call assert_match('Rg', maparg(' g','n'))
   call assert_match('coc-rename', maparg(' rn','n'))
   call assert_true(&undofile && &writebackup)
+  call assert_equal('double', &ambiwidth)
   call assert_true(isdirectory(&undodir))
   let s:start = reltime()
   let s:running = []
@@ -44,6 +46,17 @@ try
   call assert_false(&binary || &fixeol)
   enew
   call assert_true(!&binary && &fixeol && &expandtab)
+  edit test.tf
+  call assert_equal('terraform', &ft)
+  call assert_match('-', &iskeyword)
+  call assert_true(exists('g:terraform_binary_path'))
+  enew
+  let $DOTFILES = getcwd() . '/checkout'
+  call mkdir($DOTFILES . '/config/vim', 'p')
+  call writefile([''], $DOTFILES . '/config/vim/vimrc')
+  normal ,ve
+  call assert_equal(resolve($DOTFILES . '/config/vim/vimrc'), resolve(expand('%:p')))
+  close
   edit test.nix
   call assert_equal('nix', &ft)
   call assert_equal(2, &shiftwidth)

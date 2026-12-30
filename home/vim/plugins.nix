@@ -12,6 +12,8 @@ with pkgs.vimPlugins; [
   vim-scala
   rust-vim
   agda-vim
+  vim-terraform
+  vim-better-whitespace
   (pkgs.vimUtils.buildVimPlugin {
     pname = "vim-smartword";
     version = "2015-04-25";
