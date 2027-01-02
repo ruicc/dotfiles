@@ -1,5 +1,9 @@
 # dotfiles
 
+Windows 上の [Hyper-V + NixOS の AI 開発 VM](hosts/ai-vm/README.md) と Mac で Home Manager の共通設定を共有する。VM の導入には下記の Mac 用 make ターゲットを使わない。
+
+## macOS
+
 Apple Silicon Mac の設定を nix-darwin と Home Manager で管理する。既存の公式 Nix と nix-darwin を利用する。
 
 ホストの構成名は `macbook-pro`。macOS のコンピュータ名や LocalHostName には依存しない。ユーザー名とホームディレクトリはローカルで自動生成する。

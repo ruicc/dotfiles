@@ -1,8 +1,9 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 {
   home.sessionVariables = {
     EDITOR = "vim";
     LANG = "ja_JP.UTF-8";
+  } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     ANDROID_HOME = "${config.home.homeDirectory}/Library/Android/sdk";
   };
 
@@ -60,7 +61,7 @@
       if [[ ! -o login ]]; then
         source ${../config/zsh/zprofile}
       fi
-      source ${../config/zsh/ssh-agent.zsh}
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "source ${../config/zsh/ssh-agent.zsh}"}
       source ${../config/zsh/zshrc}
       source ${../config/zsh/fzf.zsh}
       if (( ! $+functions[prompt_starship_precmd] )); then

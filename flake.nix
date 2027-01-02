@@ -1,5 +1,5 @@
 {
-  description = "macOS configuration";
+  description = "macOS and NixOS configurations";
 
   inputs = {
     user-config = {
@@ -68,6 +68,13 @@
             })
           ] ++ modules;
         };
+      aiVm = inputs.nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          home-manager.nixosModules.home-manager
+          ./hosts/ai-vm
+        ];
+      };
       mac = mkDarwin {
         inherit (user) username homeDirectory;
         specialArgs = { inherit inputs user; };
@@ -82,6 +89,8 @@
       homeModules.default = ./home;
 
       darwinConfigurations.macbook-pro = mac;
+      nixosConfigurations.ai-vm = aiVm;
+      checks.x86_64-linux.ai-vm = aiVm.config.system.build.toplevel;
 
       # Optional matched GHC/HLS pair for projects without their own shell.
       devShells.aarch64-darwin.haskell =
