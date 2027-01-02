@@ -56,7 +56,7 @@ direnv status
     darwinConfigurations."<LocalHostName>" = dotfiles.lib.mkDarwin {
       username = "<username>";
       modules = [
-        dotfiles.darwinModules.homebrew # 任意。Homebrew 本体は別に入れておく
+        dotfiles.darwinModules.homebrew # 任意。Homebrew 本体も管理する
         { system.stateVersion = 6; }    # 既存のマシンでは今の値のまま変えない
       ];
       homeModules = [
@@ -74,7 +74,43 @@ direnv status
 - `modules` はシステム側、`homeModules` は Home Manager 側に追加する。値がぶつかる項目は `lib.mkForce` で上書きする。
 - nixpkgs、nix-darwin、Home Manager はこのリポジトリの版を使う。別の module が nixpkgs を指定していても `mkDarwin` がこちらに揃える。
 - `darwin/nix.nix`（Nix 本体の版とキャッシュ）は `macbook-pro` だけが読み込む。必要なマシンでは自分の module で指定する。
-- `darwinModules.homebrew` は iTerm2 と MacVim を管理する。一覧にない formula や cask があると、削除せず switch を止める。
+- `darwinModules.homebrew` は Homebrew 本体とデフォルトの iTerm2、MacVim を管理する。一覧にない formula や cask があると、削除せず switch を止める。既存の Homebrew は自動移行しないため、下記の新規導入手順を参照する。
+
+## Homebrew
+
+`nix-homebrew` で Homebrew 本体を管理し、nix-darwin の `homebrew` モジュールで formula と cask を管理する。`autoMigrate = false` にして、既存の Homebrew を引き継がず新規導入する。Rosetta 用の別の Homebrew は作らない。`mutableTaps = false` にして手動での tap の追加を禁止し、公式 formula と cask は Homebrew API から取得する。Homebrew 本体のバージョンは flake.lock によって固定されるが、formula と cask のバージョンまでは固定されない。
+
+`macbook-pro` は `hosts/macbook-pro/default.nix` で iTerm2 (`iterm2`) と MacVim (`macvim-app`) を cask として管理する。`brews` は空にしている。旧 Homebrew の `menumeters` と `stats` は記録だけが残りアプリ本体が存在しなかったため、管理対象に含めない。MacVim の GUI と Home Manager が管理する CLI Vim は別のパッケージとして扱う。
+
+導入後、以下のコマンドで Homebrew の管理対象を確認する。
+
+```sh
+brew list --formula
+brew list --cask
+brew tap
+brew bundle dump --file=/tmp/dotfiles-Brewfile
+```
+
+`hosts/macbook-pro/default.nix` の `homebrew.brews` と `homebrew.casks` に管理対象を記述する。追加の tap が必要な場合は `flake.nix` の input と `nix-homebrew.taps` で宣言する。`homebrew.taps` はその設定から生成する。手動で導入した GUI アプリは cask と競合する場合がある。iTerm2 と MacVim を Homebrew 管理へ切り替える初回は、両アプリを終了し、既存の `/Applications/iTerm.app` と `/Applications/MacVim.app` を別のディレクトリへ退避してから `make switch` する。ユーザー設定は削除しない。
+
+初回の導入時は新しい input を lock してから、まずビルドを確認する。
+
+```sh
+nix flake lock
+make check
+```
+
+既存の Homebrew がある場合は、[公式アンインストーラー](https://github.com/Homebrew/install/blob/main/uninstall.sh) で対象の prefix を指定して dry run を行い、内容を確認してから削除する。`/usr/local` 全体を削除しない。既存の `/opt/homebrew` を整理した後、設定を適用する。
+
+```sh
+make switch
+brew --version
+brew --prefix
+```
+
+`homebrew.onActivation.cleanup = "check"` にして、未宣言のパッケージが存在する場合は適用を停止する。`"uninstall"` は未宣言のパッケージを削除し、`"zap"` は関連データも削除する場合があるので使用しない。
+
+Homebrew 本体は `flake.nix` の `homebrew-brew` input で、2027-01-02 時点の最新安定版 7.0.25 に固定している。nix-homebrew 側の既定バージョンを使用しない。Nix 管理下では Homebrew が Git タグからバージョンを取得できないため、`darwin/homebrew.nix` で `/etc/homebrew/brew.env` を生成し、`nix-homebrew.package.version` を `HOMEBREW_VERSION` として設定する。`brew --version` には固定したバージョンが表示される。将来 Homebrew 本体を更新するときは `homebrew-brew` のタグと `nix-homebrew.package.version` を同じバージョンに変更し、`nix flake update homebrew-brew nix-homebrew` を実行する。Homebrew パッケージは通常の switch で自動更新しない方針にしている。必要に応じて `homebrew.onActivation.upgrade` を有効化するか、明示的に `brew upgrade` する。Homebrew のパッケージは Nix ストアの外にインストールされるため、Nix の世代をロールバックしてもパッケージのバージョンは元に戻らない。
 
 ## Zsh
 

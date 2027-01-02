@@ -8,6 +8,15 @@ let
 in
 {
   imports = [ ../../darwin/nix.nix ];
+  # Manage GUI applications through Homebrew Cask.
+  homebrew = {
+    brews = [ ];
+    casks = [
+      "iterm2"
+      "macvim-app"
+    ];
+  };
+
   system = {
     stateVersion = 6;
     configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;

@@ -9,9 +9,16 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
     nixpkgs-nix.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+    # Pin the latest stable Homebrew separately from nix-homebrew's default.
+    homebrew-brew = {
+      url = "github:Homebrew/brew/7.0.25";
+      flake = false;
+    };
     home-manager.url = "github:nix-community/home-manager/release-26.11";
 
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
+    nix-homebrew.inputs.brew-src.follows = "homebrew-brew";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 
@@ -23,6 +30,15 @@
         && builtins.match "/.+" local.homeDirectory != null
         then local
         else throw "Missing or invalid user-config. Run make install as your login user.";
+      homebrewModule = {
+        imports = [ inputs.nix-homebrew.darwinModules.nix-homebrew ./darwin/homebrew.nix ];
+        # nix-homebrew normally reads the version from its own flake.lock.
+        # Match the homebrew-brew input tag above when overriding its source.
+        nix-homebrew.package = inputs.homebrew-brew // rec {
+          version = "7.0.25";
+          name = "brew-${version}";
+        };
+      };
       # Base system for any Apple Silicon Mac. Machine flakes add their own modules.
       mkDarwin =
         { username
@@ -55,13 +71,13 @@
       mac = mkDarwin {
         inherit (user) username homeDirectory;
         specialArgs = { inherit inputs user; };
-        modules = [ ./hosts/macbook-pro ];
+        modules = [ homebrewModule ./hosts/macbook-pro ];
       };
     in {
       lib = { inherit mkDarwin; };
       darwinModules = {
         default = ./darwin/common.nix;
-        homebrew = ./darwin/homebrew.nix;
+        homebrew = homebrewModule;
       };
       homeModules.default = ./home;
 
